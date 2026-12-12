@@ -238,8 +238,8 @@ async function connectTikTok() {
 
     await live.connect();
   } catch (error) {
-    tiktokStatus = "error";
-    console.error("TikTok connection failed:", error.message);
+  tiktokStatus = "error";
+  console.error("TikTok connection failed:", error.message);
   }
 }
 
