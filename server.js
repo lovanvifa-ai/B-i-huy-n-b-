@@ -249,5 +249,5 @@ app.get("/api/health", (req, res) => {
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log("TIEM BOI HUYEN BI 3D running on port " + PORT);
-  connectTikTok();
+  // connectTikTok();
 });
