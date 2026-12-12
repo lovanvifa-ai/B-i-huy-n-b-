@@ -4,244 +4,622 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tiệm Bói Huyền Bí</title>
+<title>Tiệm Bói Huyền Bí 3D</title>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#10091e;color:white;font-family:Arial;text-align:center}
-header{padding:15px;background:#25143d;color:#f5d17d}
-h1{margin:5px;font-size:23px}
-#game{height:42vh;min-height:260px;background:radial-gradient(circle,#58317d,#10091e);position:relative}
-canvas{width:100%;height:100%;display:block}
-.panel{background:#211432;border:1px solid #76519a;border-radius:14px;padding:13px;margin:12px}
-button,input{padding:11px;border:0;border-radius:8px;margin:4px}
-button{background:#a77a39;color:white;font-weight:bold}
-input{max-width:45%;background:#fff;color:#222}
-#queue{text-align:left;max-height:130px;overflow:auto}
-.person{padding:7px;border-bottom:1px solid #554267}
-#speech{color:#ffe2a0;min-height:45px;line-height:1.5}
+body{
+ margin:0;background:#10091e;color:#fff;
+ font-family:Arial,sans-serif;
+ text-align:center;
+}
+header{
+ padding:16px;background:linear-gradient(120deg,#25113c,#573276);
+ color:#ffdc91;border-bottom:2px solid #b68b4b;
+}
+h1{font-size:23px;margin:5px}
+h2{font-size:19px;color:#ffda91}
+.status{
+ display:flex;justify-content:center;gap:10px;
+ flex-wrap:wrap;padding:12px;
+}
+.status span{
+ background:#281a39;padding:8px 13px;
+ border-radius:20px;font-size:13px;
+}
+#game{
+ height:360px;position:relative;
+ background:radial-gradient(circle,#57347d,#10091e);
+ overflow:hidden;
+}
+#game canvas{width:100%;height:100%;display:block}
+.panel{
+ background:#211432;border:1px solid #76519a;
+ border-radius:15px;padding:14px;margin:12px;
+}
+button,input,select,textarea{
+ padding:12px;border:0;border-radius:9px;
+ margin:4px;font-size:14px;
+}
+button{
+ background:#a77a39;color:white;
+ font-weight:bold;cursor:pointer;
+}
+button:active{transform:scale(.97)}
+button.green{background:#168b59}
+button.red{background:#a83949}
+input,select,textarea{
+ background:#fff;color:#222;
+ max-width:100%;
+}
+input,textarea{width:90%}
+textarea{height:75px}
+#speech{
+ color:#ffe4a3;line-height:1.6;
+ min-height:55px;margin:12px 0;
+}
+#queue{
+ text-align:left;max-height:180px;
+ overflow:auto;
+}
+.person{
+ padding:10px;border-bottom:1px solid #554267;
+ display:flex;justify-content:space-between;
+ gap:5px;font-size:14px;
+}
+#current{
+ color:#ffdc91;font-size:17px;
+ padding:10px;
+}
+#autoStatus{color:#ffdc91;font-weight:bold}
+button:disabled{opacity:.4}
+footer{padding:20px;color:#aaa;font-size:12px}
 </style>
 </head>
+
 <body>
+
 <header>
 <h1>🔮 TIỆM BÓI HUYỀN BÍ 🔮</h1>
-Ông thầy bói già – Phòng bói huyền thuật
+Ông thầy bói già - Phòng bói huyền thuật 3D
 </header>
+
+<div class="status">
+<span id="serverStatus">🟡 Đang kết nối...</span>
+<span id="tiktokStatus">TikTok: Đang kiểm tra</span>
+<span id="countStatus">Khách chờ: 0</span>
+</div>
 
 <div id="game"></div>
 
 <div class="panel">
-<h3>🧙 Lời phán của thầy</h3>
-<div id="speech">Hoan nghênh con đến với tiệm bói của thầy!</div>
-<input id="guest" placeholder="Tên người xem">
-<button onclick="ask()">Xem bói</button>
+<h2>🧙‍♂️ LỜI PHÁN CỦA THẦY</h2>
+<div id="current">Chưa có khách xem bói</div>
+<div id="speech">
+Hoan nghênh các con đến với Tiệm Bói Huyền Bí!
 </div>
-
-<div class="panel">
-<h3>🎁 Hàng chờ khách</h3>
-<div id="queue">Đang kết nối máy chủ...</div>
-<button onclick="nextGuest()">Gọi khách tiếp theo</button>
-<button onclick="testGift()">Thử thêm khách</button>
-</div>
-
-<div class="panel">
-<h3>🔮 Chủ đề xem bói</h3>
+<input id="guest" placeholder="Tên người xem bói">
+<br>
 <select id="topic">
 <option value="tình yêu">❤️ Tình yêu</option>
 <option value="công việc">💼 Công việc</option>
 <option value="tương lai">✨ Tương lai</option>
 <option value="may mắn">🍀 May mắn</option>
+<option value="tổng quan">🔮 Tổng quan</option>
 </select>
+<br>
+<textarea id="question" placeholder="Nhập câu hỏi muốn xem bói..."></textarea>
+<br>
+<button class="green" onclick="askAI()">🔮 BẮT ĐẦU XEM BÓI AI</button>
+<button onclick="stopVoice()">🔇 Tắt giọng đọc</button>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<div class="panel">
+<h2>🎁 HÀNG ĐỢI KHÁCH TIKTOK</h2>
+<div id="queue">Đang tải danh sách khách...</div>
+<div style="margin-top:12px">
+<button class="green" onclick="nextGuest()">▶ GỌI KHÁCH TIẾP</button>
+<button onclick="finishGuest()">✓ KẾT THÚC LƯỢT</button>
+<button class="red" onclick="clearQueue()">🗑 XÓA HÀNG ĐỢI</button>
+</div>
+<button onclick="testGift()">🎁 THỬ THÊM KHÁCH</button>
+</div>
+
+<div class="panel">
+<h2>⚙️ ĐIỀU KHIỂN TỰ ĐỘNG</h2>
+<div id="autoStatus">⏸ Đang tắt tự động</div>
+<button class="green" id="autoButton" onclick="toggleAuto()">
+▶ BẬT VẬN HÀNH TỰ ĐỘNG
+</button>
+<p style="font-size:12px;color:#c8b8dc">
+Khi bật, hệ thống tự gọi khách trong hàng đợi,
+AI tạo lời bói giải trí và đọc kết quả.
+</p>
+</div>
+
+<div class="panel">
+<h2>📊 THÔNG TIN KHÁCH</h2>
+<div id="guestInfo">Chưa có khách</div>
+</div>
+
+<footer>
+TIỆM BÓI HUYỀN BÍ 3D © 2026
+<br>
+Trò chơi bói toán giải trí.
+</footer>
+
 <script>
 let queue=[];
 let currentGuest=null;
-let connected=false;
+let autoMode=false;
+let busy=false;
+let autoTimer=null;
+let ws=null;
 
-const speech=document.getElementById("speech");
+const $=id=>document.getElementById(id);
 
 function say(text){
- speech.textContent=text;
+ $("speech").textContent=text;
+
  if("speechSynthesis" in window){
   speechSynthesis.cancel();
   const voice=new SpeechSynthesisUtterance(text);
   voice.lang="vi-VN";
-  voice.pitch=0.75;
+  voice.pitch=0.8;
   voice.rate=0.9;
   speechSynthesis.speak(voice);
  }
 }
 
-async function request(path,data={}){
- const r=await fetch(path,{
+function stopVoice(){
+ if("speechSynthesis" in window) speechSynthesis.cancel();
+}
+
+async function api(path,data){
+ const response=await fetch(path,{
   method:"POST",
   headers:{"Content-Type":"application/json"},
-  body:JSON.stringify(data)
+  body:JSON.stringify(data||{})
  });
- if(!r.ok)throw new Error("Máy chủ trả lỗi");
- return r.json();
-}
 
-function renderQueue(){
- document.getElementById("queue").innerHTML=
- queue.length ? queue.map((g,i)=>
- `<div class="person">${i+1}. ${safe(g.username)} – ${safe(g.giftName)}</div>`
- ).join(""):"Chưa có khách.";
-}
+ const result=await response.json();
 
-function safe(s){
- const d=document.createElement("div");
- d.textContent=s||"";
- return d.innerHTML;
+ if(!response.ok){
+  throw new Error(result.error||"Lỗi máy chủ");
+ }
+
+ return result;
 }
 
 async function refresh(){
  try{
-  const r=await fetch("/api/status");
-  const data=await r.json();
+  const response=await fetch("/api/status");
+  if(!response.ok)throw new Error("Server error");
+
+  const data=await response.json();
+
   queue=data.queue||[];
   currentGuest=data.currentGuest||null;
-  connected=true;
+
+  $("serverStatus").textContent="🟢 Máy chủ ONLINE";
+  $("tiktokStatus").textContent=
+   "TikTok: "+(data.tiktokStatus||"unknown");
+
   renderQueue();
- }catch(e){
-  connected=false;
-  document.getElementById("queue").textContent="Chưa kết nối máy chủ.";
+  renderCurrent();
+
+ }catch(error){
+  $("serverStatus").textContent="🔴 Mất kết nối";
+ }
+}
+
+function renderQueue(){
+ $("countStatus").textContent="Khách chờ: "+queue.length;
+
+ if(!queue.length){
+  $("queue").innerHTML="Chưa có khách trong hàng đợi.";
+  return;
+ }
+
+ $("queue").innerHTML=queue.map((g,i)=>`
+  <div class="person">
+   <span>${i+1}. ${safe(g.username)}</span>
+   <span>🎁 ${safe(g.giftName)} (${Number(g.diamondValue)||0} 💎)</span>
+  </div>
+ `).join("");
+}
+
+function safe(value){
+ const div=document.createElement("div");
+ div.textContent=value||"";
+ return div.innerHTML;
+}
+
+function renderCurrent(){
+ if(!currentGuest){
+  $("current").textContent="Chưa có khách xem bói";
+  $("guestInfo").textContent="Chưa có khách";
+  return;
+ }
+
+ $("current").textContent=
+  "🔮 Đang xem bói: "+currentGuest.username;
+
+ $("guest").value=currentGuest.username;
+
+ $("guestInfo").textContent=
+  currentGuest.username+" | "+currentGuest.giftName;
+}
+
+async function nextGuest(){
+ if(busy)return;
+
+ try{
+  const data=await api("/api/next");
+
+  currentGuest=data.currentGuest;
+
+  if(!currentGuest){
+   say("Hôm nay chưa có khách tiếp theo, các con nhé!");
+  }else{
+   renderCurrent();
+   say("Xin mời "+currentGuest.username+
+       " đến trước quả cầu pha lê!");
+  }
+
+  renderQueue();
+ }catch(error){
+  say("Không thể gọi khách. Hãy kiểm tra máy chủ.");
+ }
+}
+
+async function finishGuest(){
+ try{
+  await api("/api/finish");
+  currentGuest=null;
+  renderCurrent();
+  say("Lượt xem bói đã kết thúc. Xin mời vị khách tiếp theo!");
+  refresh();
+ }catch(error){
+  alert(error.message);
+ }
+}
+
+async function clearQueue(){
+ if(!confirm("Bạn muốn xóa toàn bộ khách đang chờ?"))return;
+
+ try{
+  await api("/api/clear");
+  currentGuest=null;
+  queue=[];
+  renderQueue();
+  renderCurrent();
+  say("Hàng đợi đã được làm mới.");
+ }catch(error){
+  alert(error.message);
+ }
+}
+
+async function testGift(){
+ const name=prompt("Tên khách thử nghiệm:");
+ if(!name)return;
+
+ try{
+  await api("/api/gift",{
+   username:name,
+   giftName:"Quà thử nghiệm",
+   diamondValue:10
+  });
+
+  refresh();
+ }catch(error){
+  alert(error.message);
+ }
+}
+
+async function askAI(){
+ const username=$("guest").value.trim()||"Vị khách bí ẩn";
+ const question=$("question").value.trim();
+ const topic=$("topic").value;
+
+ if(!question){
+  alert("Hãy nhập câu hỏi trước nhé!");
+  return;
+ }
+
+ if(busy)return;
+ busy=true;
+
+ say("Thầy đang quan sát quả cầu pha lê...");
+
+ try{
+  const data=await api("/api/fortune",{
+   username,
+   question,
+   topic
+  });
+
+  if(!data.answer)throw new Error("AI chưa trả lời.");
+
+  say(data.answer);
+
+ }catch(error){
+  say("Thầy chưa thể luận quẻ lúc này.");
+  alert(error.message);
+ }finally{
+  busy=false;
+ }
+}
+
+function toggleAuto(){
+ autoMode=!autoMode;
+
+ $("autoButton").textContent=autoMode
+  ?"⏸ TẮT VẬN HÀNH TỰ ĐỘNG"
+  :"▶ BẬT VẬN HÀNH TỰ ĐỘNG";
+
+ $("autoStatus").textContent=autoMode
+  ?"🟢 ĐANG VẬN HÀNH TỰ ĐỘNG"
+  :"⏸ ĐANG TẮT TỰ ĐỘNG";
+
+ if(autoMode){
+  say("Chế độ tự động đã được bật!");
+  autoLoop();
+ }else{
+  clearTimeout(autoTimer);
+  say("Đã tắt chế độ tự động.");
+ }
+}
+
+async function autoLoop(){
+ if(!autoMode)return;
+
+ if(!busy && !currentGuest && queue.length){
+  try{
+   busy=true;
+
+   const data=await api("/api/next");
+   currentGuest=data.currentGuest;
+
+   renderQueue();
+   renderCurrent();
+
+   if(currentGuest){
+    say("Xin chào "+currentGuest.username+
+        "! Thầy sẽ luận quẻ cho con.");
+
+    const result=await api("/api/fortune",{
+     username:currentGuest.username,
+     topic:"tổng quan",
+     question:"Hãy đưa ra một lời luận quẻ tổng quan vui vẻ, tích cực và huyền bí."
+    });
+
+    if(result.answer){
+     say(result.answer);
+    }
+   }
+
+  }catch(error){
+   console.error("Auto error:",error);
+  }finally{
+   busy=false;
+  }
+ }
+
+ if(autoMode){
+  autoTimer=setTimeout(autoLoop,12000);
  }
 }
 
 function connectSocket(){
  const protocol=location.protocol==="https:"?"wss:":"ws:";
- const ws=new WebSocket(protocol+"//"+location.host);
- ws.onmessage=e=>{
-  const data=JSON.parse(e.data);
-  if(data.type==="queue"){
-   queue=data.queue||[];
-   renderQueue();
-  }
-  if(data.type==="current"){
-   queue=data.queue||[];
-   currentGuest=data.currentGuest;
-   renderQueue();
-   if(currentGuest){
-    document.getElementById("guest").value=currentGuest.username;
-    say("Xin mời "+currentGuest.username+" đến trước quả cầu pha lê!");
+
+ ws=new WebSocket(protocol+"//"+location.host);
+
+ ws.onopen=()=>{
+  console.log("WebSocket connected");
+ };
+
+ ws.onmessage=event=>{
+  try{
+   const data=JSON.parse(event.data);
+
+   if(data.type==="queue"){
+    queue=data.queue||[];
+    currentGuest=data.currentGuest||null;
+    renderQueue();
+    renderCurrent();
    }
+
+   if(data.type==="current"){
+    queue=data.queue||[];
+    currentGuest=data.currentGuest||null;
+    renderQueue();
+    renderCurrent();
+   }
+
+   if(data.type==="tiktok"){
+    $("tiktokStatus").textContent=
+     "TikTok: "+data.status;
+   }
+  }catch(error){
+   console.error(error);
   }
  };
- ws.onclose=()=>setTimeout(connectSocket,3000);
-}
 
-async function testGift(){
- const name=prompt("Nhập tên khách thử nghiệm:");
- if(!name)return;
- try{
-  await request("/api/gift",{username:name,giftName:"Quà mô phỏng"});
-  await refresh();
- }catch(e){alert("Chưa kết nối máy chủ!");}
-}
-
-async function nextGuest(){
- try{
-  const data=await request("/api/next");
-  if(!data.currentGuest){
-   say("Hôm nay chưa có khách tiếp theo, con nhé!");
-  }
- }catch(e){alert("Không kết nối được máy chủ.");}
-}
-
-function ask(){
- const name=document.getElementById("guest").value.trim()||"con";
- const topic=document.getElementById("topic").value;
- const answers={
-  "tình yêu":"Hãy chân thành và biết trân trọng bản thân. Đừng vội vàng trong chuyện tình cảm.",
-  "công việc":"Kiên trì học hỏi và chuẩn bị thật tốt. Cơ hội sẽ đến với người biết cố gắng.",
-  "tương lai":"Tương lai nằm trong những lựa chọn hôm nay. Hãy tự tin và bước từng bước.",
-  "may mắn":"Hãy giữ tinh thần tích cực và chủ động nắm bắt những cơ hội quanh con."
+ ws.onclose=()=>{
+  setTimeout(connectSocket,3000);
  };
- say(name+" ơi, quẻ "+topic+" hôm nay nhắn rằng: "+answers[topic]+" Đây là lời bói giải trí nhé!");
 }
 
-// Dựng nhân vật 3D bằng các hình khối
+// THREE.JS - DỰNG ÔNG THẦY BÓI 3D
 function makeScene(){
- if(!window.THREE)return;
- const host=document.getElementById("game");
+ if(!window.THREE){
+  $("game").innerHTML=
+   "Không tải được thư viện 3D. Hãy kiểm tra Internet.";
+  return;
+ }
+
+ const host=$("game");
+
  const scene=new THREE.Scene();
  scene.background=new THREE.Color(0x170b29);
- const camera=new THREE.PerspectiveCamera(40,1,.1,100);
- camera.position.set(0,2.1,8);
+
+ const camera=new THREE.PerspectiveCamera(40,1,0.1,100);
+ camera.position.set(0,2.2,8);
  camera.lookAt(0,1.8,0);
 
- const renderer=new THREE.WebGLRenderer({antialias:true});
+ const renderer=new THREE.WebGLRenderer({
+  antialias:true,
+  alpha:false
+ });
+
  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
  host.appendChild(renderer.domElement);
 
  scene.add(new THREE.HemisphereLight(0xcab4ff,0x24102e,2));
- const light=new THREE.PointLight(0xb477ff,35,12);
+
+ const light=new THREE.PointLight(0xb477ff,35,15);
  light.position.set(2,4,3);
  scene.add(light);
 
  function add(geo,color,x,y,z){
-  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:.65}));
-  m.position.set(x,y,z);
-  scene.add(m);
-  return m;
+  const mesh=new THREE.Mesh(
+   geo,
+   new THREE.MeshStandardMaterial({
+    color:color,
+    roughness:0.55
+   })
+  );
+
+  mesh.position.set(x,y,z);
+  scene.add(mesh);
+  return mesh;
  }
 
- // Thân áo tím
- const robe=add(new THREE.ConeGeometry(1,2.2,12),0x49236e,0,1.2,0);
+ const character=new THREE.Group();
+ scene.add(character);
+
+ const robe=add(
+  new THREE.ConeGeometry(1,2.2,16),
+  0x49236e,0,1.2,0
+ );
  robe.rotation.x=Math.PI;
+ character.add(robe);
 
- // Đầu và khuôn mặt
- const head=add(new THREE.SphereGeometry(.57,24,20),0xd7a47b,0,2.75,0);
- // Râu dài
- const beard=add(new THREE.ConeGeometry(.43,1.25,12),0xe8dfcf,0,2.12,.37);
- // Mũ pháp sư
- const hat=add(new THREE.ConeGeometry(.65,1.25,12),0x24113e,0,3.85,0);
- add(new THREE.CylinderGeometry(.7,.7,.12,24),0xb98a42,0,3.28,0);
+ const head=add(
+  new THREE.SphereGeometry(0.57,24,20),
+  0xd7a47b,0,2.75,0
+ );
+ character.add(head);
 
- // Mắt
- for(const x of [-.2,.2]){
-  add(new THREE.SphereGeometry(.045,12,10),0x211027,x,2.82,.51);
+ const beard=add(
+  new THREE.ConeGeometry(0.43,1.25,16),
+  0xe8dfcf,0,2.12,0.37
+ );
+ character.add(beard);
+
+ const hat=add(
+  new THREE.ConeGeometry(0.65,1.25,16),
+  0x24113e,0,3.85,0
+ );
+ character.add(hat);
+
+ const hatRing=add(
+  new THREE.CylinderGeometry(0.7,0.7,0.12,24),
+  0xb98a42,0,3.28,0
+ );
+ character.add(hatRing);
+
+ for(const x of [-0.2,0.2]){
+  const eye=add(
+   new THREE.SphereGeometry(0.045,12,10),
+   0x211027,x,2.82,0.51
+  );
+  character.add(eye);
  }
- // Quả cầu pha lê
- add(new THREE.CylinderGeometry(.4,.5,.15,24),0xc49a4e,1.55,.45,.2);
- const crystal=add(new THREE.SphereGeometry(.43,24,20),0x9b65ff,1.55,.95,.2);
- const glow=new THREE.PointLight(0x9b65ff,5,4);
- glow.position.set(1.55,1,.4);
+
+ const crystalBase=add(
+  new THREE.CylinderGeometry(0.4,0.5,0.15,24),
+  0xc49a4e,1.55,0.45,0.2
+ );
+
+ const crystal=add(
+  new THREE.SphereGeometry(0.43,24,20),
+  0x9b65ff,1.55,0.95,0.2
+ );
+
+ const glow=new THREE.PointLight(0x9b65ff,7,5);
+ glow.position.set(1.55,1,0.4);
  scene.add(glow);
 
- // Bàn
- add(new THREE.BoxGeometry(4.5,.25,1),0x59364a,0,.35,.3);
+ const table=add(
+  new THREE.BoxGeometry(4.5,0.25,1),
+  0x59364a,0,0.35,0.3
+ );
+
+ const stars=[];
+
+ for(let i=0;i<25;i++){
+  const star=add(
+   new THREE.SphereGeometry(0.025,8,8),
+   0xffd77b,
+   (Math.random()-0.5)*7,
+   Math.random()*4+0.3,
+   -1
+  );
+  stars.push(star);
+ }
 
  function resize(){
-  const w=host.clientWidth,h=host.clientHeight;
+  const w=host.clientWidth;
+  const h=host.clientHeight;
+
   camera.aspect=w/h;
   camera.updateProjectionMatrix();
+
   renderer.setSize(w,h);
  }
+
  resize();
  window.addEventListener("resize",resize);
 
  function animate(t){
   requestAnimationFrame(animate);
-  const time=t*.001;
-  robe.rotation.z=Math.sin(time)*.025;
-  head.rotation.y=Math.sin(time*.7)*.06;
-  hat.rotation.z=Math.sin(time)*.025;
-  beard.rotation.z=Math.sin(time*1.2)*.02;
-  crystal.position.y=.95+Math.sin(time*1.5)*.07;
-  crystal.rotation.y=time*.3;
-  glow.intensity=4+Math.sin(time*3);
+
+  const time=t*0.001;
+
+  character.position.y=Math.sin(time*1.5)*0.035;
+  character.rotation.y=Math.sin(time*0.7)*0.06;
+
+  robe.rotation.z=Math.sin(time)*0.025;
+  head.rotation.y=Math.sin(time*0.7)*0.06;
+  hat.rotation.z=Math.sin(time)*0.025;
+  beard.rotation.z=Math.sin(time*1.2)*0.02;
+
+  crystal.position.y=0.95+Math.sin(time*1.5)*0.07;
+  crystal.rotation.y=time*0.5;
+  crystal.rotation.x=time*0.2;
+
+  glow.intensity=5+Math.sin(time*3)*2;
+
+  stars.forEach((star,i)=>{
+   star.position.y+=Math.sin(time+i)*0.0005;
+  });
+
   renderer.render(scene,camera);
  }
+
  requestAnimationFrame(animate);
 }
 
 makeScene();
 refresh();
 connectSocket();
-setInterval(refresh,10000);
+setInterval(refresh,5000);
+
 </script>
 </body>
 </html>
